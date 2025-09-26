@@ -1,23 +1,9 @@
 from main import *
-import config
+from util import get_actor_data
 
-client_id = config.client_id
-client_secret = config.client_secret
-token_url = "https://www.warcraftlogs.com/oauth/token"
-public_url = "https://www.warcraftlogs.com/api/v2/client"
 log_ids = [
     "pN2PBhb41yfrCKkH",
 ]
-encounter_ids_to_boss_name = {
-    3009: "Vexie",
-    3010: "Cauldron",
-    3011: "Rik",
-    3012: "Stix",
-    3013: "Sprocket",
-    3014: "OAB",
-    3015: "Mugzee",
-    3016: "Gallywix",
-}
 
 
 def get_all_dispels(l_id, f_ids):
@@ -47,50 +33,15 @@ def get_all_debuffs_per_fight(l_id, f_ids):
 if __name__ == "__main__":
     for log_id in log_ids:
         # get meta data
-        mythic_fight_ids_query_per_report = """query($code:String) {
-        reportData{
-            report(code:$code){
-                fights(difficulty: 5){
-                    id
-                    encounterID
-                    startTime
-                    friendlyPlayers
-                } 
-                startTime
-            } } }
-            """
+        meta_data, fight_ids, players_per_pull, character_data = get_report_meta_data(log_id)
 
-        meta_data, fight_ids, players_in_log = get_report_meta_data(
-            get_data_from_one_log(mythic_fight_ids_query_per_report, code=log_id))
+        # get ability data
+        ability_name_data = get_ability_data(log_id)
 
-        # get master data
-        ability_data_query = """query($code:String) {
-                        reportData{
-                            report(code:$code){
-                                 masterData {
-                                    abilities {
-                                        gameID
-                                        name
-                                    }
-                                    actors {
-                                        id
-                                        name
-                                        petOwner
-                                    }
-                                     } } } }
-                        """
-        ability_name_data, actor_data = get_meta_data(get_data_from_one_log(ability_data_query, code=log_id))
+        # get actor data
+        actor_data = get_actor_data(log_id)
 
-        # get player names
-        player_data_query = """query($code:String) {{
-            reportData{{
-                report(code:$code){{
-                    playerDetails(fightIDs: {}) }} }} }}
-            """.format(fight_ids)
-
-        character_data = get_player_id_to_player_name_dict(get_data_from_one_log(player_data_query, code=log_id))
-
-        # TODO: get debuff timings
+        # get debuff timings
         debuffs = []
         for f in fight_ids:
             debuffs_result = get_all_debuffs_per_fight(log_id, f)

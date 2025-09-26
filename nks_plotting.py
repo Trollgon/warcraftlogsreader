@@ -5,9 +5,14 @@ import pandas as pd
 PLAYERS_AS_LINES = False
 BOSS_COLOUR = 'red'
 
+DATES = ["18-09-2025"]
+FIGHT_IDS = [20]
+EVENT_SETS = [4, 5]
+SELECTED_PLAYERS = ["Powfist", "Ayyw"]
+
 if __name__ == "__main__":
     df = pd.read_csv("nks_avg_positions.csv")
-    #df = df.drop('timestamp', axis=1)
+    df = df.drop('timestamp', axis=1)
 
     """
     beam_set: 1-3
@@ -15,11 +20,14 @@ if __name__ == "__main__":
     2: 00:52-00:56
     3: 01:31-01:37
     """
-    #df = df[df['beam_set'] == 3]
-    df = df[df['fight'] == 9]
+    #df = df[df['event_set'].isin(EVENT_SETS)]
+    #df = df[df['date'].isin(DATES)]
+    #df = df[df['fight'].isin(FIGHT_IDS)]
 
     boss_df = df[df['actor'] == "Nexus-King Salhadaar"]
     player_df = df[df['actor'] != "Nexus-King Salhadaar"]
+
+    player_df = player_df[player_df['actor'].isin(SELECTED_PLAYERS)]
 
     unique_actors = player_df['actor'].unique()
 
