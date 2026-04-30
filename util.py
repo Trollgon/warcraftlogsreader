@@ -75,7 +75,7 @@ def get_data_from_one_log(query: str, **kwargs):
         return response.json()
 
 
-def get_report_meta_data(log_id):
+def get_report_meta_data(log_id, permitted_boss_ids):
     mythic_fight_ids_query_per_report = """query($code:String) {
                reportData{
                    report(code:$code){
@@ -106,8 +106,10 @@ def get_report_meta_data(log_id):
             "unix_ts_fight_start": log_start_as_unix_ts + d["startTime"],
             "date": datetime.fromtimestamp(int(log_start_as_unix_ts / 1000)).strftime("%d-%m-%Y")
         }
-        result[d["id"]] = fight_dict
-        players_per_pull.append(d["friendlyPlayers"])
+
+        if fight_dict["encounterID"] in permitted_boss_ids:
+            result[d["id"]] = fight_dict
+            players_per_pull.append(d["friendlyPlayers"])
 
     fight_ids = list(result.keys())
 
