@@ -35,10 +35,22 @@ encounter_ids_to_boss_name_omega = {
     3134: "Nexus-King Salhadaar",
     3135: "Dimensius",
 }
+encounter_ids_to_boss_name_vs_dr_moq = {
+    3176: "Imperator Averzian",
+    3177: "Vorasius",
+    3178: "Vaelgor & Ezzorak",
+    3179: "Fallen-King Salhadaar",
+    3180: "Lightblinded Vanguard",
+    3181: "Crown of the Cosmos",
+    3182: "Belo'ren, Child of Al'ar",
+    3183: "Midnight Falls",
+    3306: "Chimaerus the Undreamt God"
+}
 ENCOUNTER_IDS_TO_NAME = {
     "TWW_1": encounter_ids_to_boss_name_nerubar,
     "TWW_2": encounter_ids_to_boss_name_undermine,
-    "TWW_3": encounter_ids_to_boss_name_omega
+    "TWW_3": encounter_ids_to_boss_name_omega,
+    "MN_1": encounter_ids_to_boss_name_vs_dr_moq
 }
 
 client_id = config.client_id
