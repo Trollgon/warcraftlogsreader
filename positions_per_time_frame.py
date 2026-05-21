@@ -7,14 +7,15 @@ client_secret = config.client_secret
 token_url = "https://www.warcraftlogs.com/oauth/token"
 public_url = "https://www.warcraftlogs.com/api/v2/client"
 log_ids = [
-    "6XcRK8dtVMxwPQN2",
-    "pJQ48XKtd63Vrqay"
+    "K4y6wVB9cJDtW3jr"
 ]
+
+BOSS_NAME = 'Dimensius'
 
 
 def get_actor_name(provided_id, character_data, boss_id):
     if provided_id == boss_id:
-        return 'Nexus-King Salhadaar'
+        return BOSS_NAME
 
     if provided_id in character_data.keys():
         return character_data[provided_id]
@@ -31,41 +32,52 @@ def get_boss_id(data, name):
     return None
 
 
-def get_all_events_during_timeframe(l_id, f_ids, fight_start_ts, event_id):
+def get_all_events_during_timeframe(l_id, f_ids, fight_start_ts):
     """
-    event_id: 1-3
-    1 - beam_set 1:                 00:12-00:17
-    2 - beam_set 2:                 00:52-00:56
-    3 - beam_set 3:                 01:31-01:37
+    event_id:
+    NKS
+    1  - beam_set 1:                00:12-00:17
+    2  - beam_set 2:                00:52-00:56
+    3  - beam_set 3:                01:31-01:37
     # fixme: start from p3
-    4 - starkiller swing set 1:     05:30-05:32
-    5 - starkiller swing set 2:     05:45-05:47
-    6 - starkiller swing set 3:     06:25-06:27
-    7 - starkiller swing set 4:     06:40-06:42
-    8 - starkiller swing set 5:     07:20-07:22
-    9 - starkiller swing set 6:     07:35-07:37
+    4  - starkiller swing set 1:    05:30-05:32
+    5  - starkiller swing set 2:    05:45-05:47
+    6  - starkiller swing set 3:    06:25-06:27
+    7  - starkiller swing set 4:    06:40-06:42
+    8  - starkiller swing set 5:    07:20-07:22
+    9  - starkiller swing set 6:    07:35-07:37
+    Dimmy
+    11 - puddle drop:               01:13-01:15
+    12 - puddle drop:               01:59-02:01
     """
+    event_id = 12
     event_start_timestamps = {
-        1: fight_start_ts +  12000,
-        2: fight_start_ts +  52000,
-        3: fight_start_ts +  91000,
-        4: fight_start_ts + 330000,
-        5: fight_start_ts + 345000,
-        6: fight_start_ts + 385000,
-        7: fight_start_ts + 400000,
-        8: fight_start_ts + 420000,
-        9: fight_start_ts + 435000,
+        1:  fight_start_ts +  12000,
+        2:  fight_start_ts +  52000,
+        3:  fight_start_ts +  91000,
+        4:  fight_start_ts + 330000,
+        5:  fight_start_ts + 345000,
+        6:  fight_start_ts + 385000,
+        7:  fight_start_ts + 400000,
+        8:  fight_start_ts + 420000,
+        9:  fight_start_ts + 435000,
+        # dimmy
+        11: fight_start_ts +  73000,
+        12: fight_start_ts + 119000
     }
     event_end_timestamps = {
-        1: fight_start_ts +  17000,
-        2: fight_start_ts +  56000,
-        3: fight_start_ts +  97000,
-        4: fight_start_ts + 332000,
-        5: fight_start_ts + 347000,
-        6: fight_start_ts + 387000,
-        7: fight_start_ts + 402000,
-        8: fight_start_ts + 422000,
-        9: fight_start_ts + 437000,
+        1:  fight_start_ts +  17000,
+        2:  fight_start_ts +  56000,
+        3:  fight_start_ts +  97000,
+        4:  fight_start_ts + 332000,
+        5:  fight_start_ts + 347000,
+        6:  fight_start_ts + 387000,
+        7:  fight_start_ts + 402000,
+        8:  fight_start_ts + 422000,
+        9:  fight_start_ts + 437000,
+        # dimmy
+        11: fight_start_ts +  75000,
+        12: fight_start_ts + 121000
     }
 
     query = """query($code:String, $fightIDs:[Int], $eventStart:Float, $eventEnd:Float) {
@@ -81,7 +93,7 @@ def get_all_events_during_timeframe(l_id, f_ids, fight_start_ts, event_id):
 
 
 if __name__ == "__main__":
-    with open('nks_avg_positions.csv', 'w', newline='') as output_file:
+    with open('avg_positions.csv', 'w', newline='') as output_file:
         keys = ["date", "fight", "actor", "event_set", "timestamp", "x", "y"]
         dict_writer = csv.DictWriter(output_file, keys, extrasaction='ignore')
         dict_writer.writeheader()
@@ -106,10 +118,10 @@ if __name__ == "__main__":
 
         # remove all fights that are not nexus king (encounterID: 3134)
         for key, m in meta_data.items():
-            if m["encounterID"] != 3134:
+            if m["encounterID"] != 3135:
                 fight_ids.remove(key)
 
-        # get boss actor id 'Nexus-King Salhadaar'
+        # get boss actor id
         boss_actor_id_query = """query($code:String) {
                                 reportData{
                                     report(code:$code){
@@ -120,12 +132,12 @@ if __name__ == "__main__":
                                             }
                                              } } } }
                                 """
-        boss_actor_id = get_boss_id(get_data_from_one_log(boss_actor_id_query, code=log_id), 'Nexus-King Salhadaar')
+        boss_actor_id = get_boss_id(get_data_from_one_log(boss_actor_id_query, code=log_id), BOSS_NAME)
 
         for fight_id in fight_ids:
             try:
-                for event_set in [4, 5, 6, 7, 8, 9]:
-                    received_event_data = get_all_events_during_timeframe(log_id, fight_id, meta_data[fight_id]["relative_fight_start_ts"], event_set)
+                for event_set in [11]:
+                    received_event_data = get_all_events_during_timeframe(log_id, fight_id, meta_data[fight_id]["relative_fight_start_ts"])
                     prepared_event_data = received_event_data["data"]["reportData"]["report"]["events"]["data"]
                     event_data = []
 
@@ -156,7 +168,7 @@ if __name__ == "__main__":
                                         event_data.append(entry)
 
                     # write data
-                    with open('nks_avg_positions.csv', 'a', newline='') as output_file:
+                    with open('avg_positions.csv', 'a', newline='') as output_file:
                         keys = ["date", "fight", "actor", "event_set", "timestamp", "x", "y"]
                         dict_writer = csv.DictWriter(output_file, keys, extrasaction='ignore')
                         dict_writer.writerows(event_data)
