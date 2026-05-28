@@ -1,16 +1,22 @@
 from main import *
-import config
 import csv
 
-client_id = config.client_id
-client_secret = config.client_secret
-token_url = "https://www.warcraftlogs.com/oauth/token"
-public_url = "https://www.warcraftlogs.com/api/v2/client"
 log_ids = [
-    "K4y6wVB9cJDtW3jr"
+    "YghJAWCzrfX2THkb",
+    "Xg9CMHk6rtNdzjax"
 ]
 
-BOSS_NAME = 'Dimensius'
+BOSS_NAME = "L'ura"
+
+EVENT_START_TS_IN_FIGHT = 190000  # lura intermission 3:10
+EVENT_END_TS_IN_FIGHT = 220000  # lura intermission 3:40
+# ----
+#EVENT_START_TS_IN_FIGHT = 251700  # lura p2 Galvanize 1 4:11.7
+#EVENT_END_TS_IN_FIGHT = 252200  # lura p2 Galvanize 1 4:12.2
+#EVENT_START_TS_IN_FIGHT = 281600  # lura p2 Galvanize 2 4:41.6
+#EVENT_END_TS_IN_FIGHT = 282000  # lura p2 Galvanize 2 4:42
+#EVENT_START_TS_IN_FIGHT = 311700  # lura p2 Galvanize 3 5:11.7
+#EVENT_END_TS_IN_FIGHT = 312200  # lura p2 Galvanize 3 5:12.2
 
 
 def get_actor_name(provided_id, character_data, boss_id):
@@ -33,53 +39,6 @@ def get_boss_id(data, name):
 
 
 def get_all_events_during_timeframe(l_id, f_ids, fight_start_ts):
-    """
-    event_id:
-    NKS
-    1  - beam_set 1:                00:12-00:17
-    2  - beam_set 2:                00:52-00:56
-    3  - beam_set 3:                01:31-01:37
-    # fixme: start from p3
-    4  - starkiller swing set 1:    05:30-05:32
-    5  - starkiller swing set 2:    05:45-05:47
-    6  - starkiller swing set 3:    06:25-06:27
-    7  - starkiller swing set 4:    06:40-06:42
-    8  - starkiller swing set 5:    07:20-07:22
-    9  - starkiller swing set 6:    07:35-07:37
-    Dimmy
-    11 - puddle drop:               01:13-01:15
-    12 - puddle drop:               01:59-02:01
-    """
-    event_id = 12
-    event_start_timestamps = {
-        1:  fight_start_ts +  12000,
-        2:  fight_start_ts +  52000,
-        3:  fight_start_ts +  91000,
-        4:  fight_start_ts + 330000,
-        5:  fight_start_ts + 345000,
-        6:  fight_start_ts + 385000,
-        7:  fight_start_ts + 400000,
-        8:  fight_start_ts + 420000,
-        9:  fight_start_ts + 435000,
-        # dimmy
-        11: fight_start_ts +  73000,
-        12: fight_start_ts + 119000
-    }
-    event_end_timestamps = {
-        1:  fight_start_ts +  17000,
-        2:  fight_start_ts +  56000,
-        3:  fight_start_ts +  97000,
-        4:  fight_start_ts + 332000,
-        5:  fight_start_ts + 347000,
-        6:  fight_start_ts + 387000,
-        7:  fight_start_ts + 402000,
-        8:  fight_start_ts + 422000,
-        9:  fight_start_ts + 437000,
-        # dimmy
-        11: fight_start_ts +  75000,
-        12: fight_start_ts + 121000
-    }
-
     query = """query($code:String, $fightIDs:[Int], $eventStart:Float, $eventEnd:Float) {
             reportData{
                 report(code:$code){
@@ -88,8 +47,8 @@ def get_all_events_during_timeframe(l_id, f_ids, fight_start_ts):
                     }
                 } } }
     """
-    return get_data_from_one_log(query, code=l_id, fightIDs=f_ids, eventStart=event_start_timestamps[event_id],
-                                 eventEnd=event_end_timestamps[event_id])
+    return get_data_from_one_log(query, code=l_id, fightIDs=f_ids, eventStart=fight_start_ts + EVENT_START_TS_IN_FIGHT,
+                                 eventEnd=fight_start_ts + EVENT_END_TS_IN_FIGHT)
 
 
 if __name__ == "__main__":
@@ -114,12 +73,7 @@ if __name__ == "__main__":
             """
 
         # get meta data
-        meta_data, fight_ids, players_per_pull, character_data = get_report_meta_data(log_id)
-
-        # remove all fights that are not nexus king (encounterID: 3134)
-        for key, m in meta_data.items():
-            if m["encounterID"] != 3135:
-                fight_ids.remove(key)
+        meta_data, fight_ids, players_per_pull, character_data = get_report_meta_data(log_id, [3183])
 
         # get boss actor id
         boss_actor_id_query = """query($code:String) {
@@ -137,7 +91,8 @@ if __name__ == "__main__":
         for fight_id in fight_ids:
             try:
                 for event_set in [11]:
-                    received_event_data = get_all_events_during_timeframe(log_id, fight_id, meta_data[fight_id]["relative_fight_start_ts"])
+                    received_event_data = get_all_events_during_timeframe(log_id, fight_id, meta_data[fight_id][
+                        "relative_fight_start_ts"])
                     prepared_event_data = received_event_data["data"]["reportData"]["report"]["events"]["data"]
                     event_data = []
 
